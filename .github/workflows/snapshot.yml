@@ -1,0 +1,56 @@
+name: snapshot
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      uid:
+        description: "追加一个 9 位 UID（可留空）"
+        required: false
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: uid-snapshot
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 追加 UID（issue / 手动输入）
+        env:
+          INPUT_UID: ${{ inputs.uid }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: python sync_uids.py
+
+      - name: 抓取快照
+        run: python snapshot.py
+
+      - name: 提交结果
+        run: |
+          git config user.name "snapshot-bot"
+          git config user.email "snapshot-bot@users.noreply.github.com"
+          git add out uids.txt names.json weapons.json relics.json talents.json
+          git diff --cached --quiet || git commit -m "snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
+
+      - name: 回复 issue
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} -R ${{ github.repository }} \
+            -b "已收到，快照约 1 分钟后可用。回到网页输入该 UID 即可；若仍提示未收录，等 2 分钟再试一次。"
