@@ -1,7 +1,8 @@
-"""把上一版快照里“这轮不在展柜”的角色并入当前快照，标 stale。
+"""把上一版快照里“上一轮还在展柜、这一轮掉出”的角色并入当前快照，标 stale。
 
 展柜只有 12 人，用户换下某个角色后 enka 就查不到它了；
-这里从 git HEAD 的旧 out/<uid>.json 里补齐，避免历史数据被覆盖丢失。
+这里从 git HEAD 的旧 out/<uid>.json 里补齐，只补上一轮的“新数据”，
+避免多轮累积把快照越炖越大。
 """
 import glob
 import json
@@ -36,6 +37,8 @@ def main():
         seen = {str(c.get("id")) for c in cur.get("chars", [])}
         kept = 0
         for c in prev["chars"]:
+            if c.get("stale"):
+                continue
             cid = str(c.get("id"))
             if cid in seen or cid in SKIP:
                 continue
