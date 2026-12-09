@@ -2,7 +2,7 @@ name: snapshot
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       uid:
@@ -40,6 +40,11 @@ jobs:
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: python sync_uids.py
+
+      - name: 读取匿名队列（ntfy）
+        env:
+          QUEUE_TOPIC: genshin-uid-queue-8f2c1a
+        run: python poll_queue.py
 
       - name: 抓取快照
         run: python snapshot.py
