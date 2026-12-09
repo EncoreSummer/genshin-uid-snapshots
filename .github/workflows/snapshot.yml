@@ -49,11 +49,14 @@ jobs:
       - name: 抓取快照
         run: python snapshot.py
 
+      - name: 合并旧快照（不在展柜的角色沿用旧数据）
+        run: python merge_prev.py
+
       - name: 提交结果
         run: |
           git config user.name "snapshot-bot"
           git config user.email "snapshot-bot@users.noreply.github.com"
-          git add out uids.txt names.json weapons.json relics.json talents.json
+          git add out uids.txt snapshot.py poll_queue.py sync_uids.py merge_prev.py names.json weapons.json relics.json talents.json
           git diff --cached --quiet || git commit -m "[skip ci] snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
 
