@@ -27,7 +27,7 @@ PROP_ZH = {
     "FIGHT_PROP_PHYSICAL_ADD_HURT": ("PHYS", "物伤"),
     "FIGHT_PROP_FIRE_ADD_HURT": ("PYRO", "火伤"),
     "FIGHT_PROP_WATER_ADD_HURT": ("HYDRO", "水伤"),
-    "FIGHT_PROP_GRASS_ADD_HURT": ("GRASS", "草伤"),
+    "FIGHT_PROP_GRASS_ADD_HURT": ("DENDRO", "草伤"),
     "FIGHT_PROP_ELEC_ADD_HURT": ("ELECTRO", "雷伤"),
     "FIGHT_PROP_WIND_ADD_HURT": ("ANEMO", "风伤"),
     "FIGHT_PROP_ICE_ADD_HURT": ("CRYO", "冰伤"),
