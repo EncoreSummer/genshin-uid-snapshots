@@ -4,8 +4,9 @@ import os
 import subprocess
 import time
 
-SKIP = ("10000005", "10000007")
+TRAVELERS = ("10000005", "10000007")
 TZ8 = 8 * 3600
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
 
 def local_ts():
@@ -21,8 +22,23 @@ def head_json(uid):
         return None
 
 
+def key_of(c):
+    cid = str(c.get("id"))
+    return cid + "#" + str(c.get("name", "")) if cid in TRAVELERS else cid
+
+
+def fetched_ok():
+    """本轮真正抓到数据的 UID；没抓到的保留原文件与时间戳。"""
+    try:
+        with open(os.path.join(OUT_DIR, "index.json"), encoding="utf-8") as f:
+            return set(json.load(f).get("uids") or [])
+    except Exception:
+        return None
+
+
 def main():
     ts = local_ts()
+    ok = fetched_ok()
     for fp in glob.glob(os.path.join("out", "*.json")):
         uid = os.path.basename(fp)[:-5]
         try:
@@ -37,14 +53,16 @@ def main():
             continue
         if not uid.isdigit():
             continue
+        if ok is not None and uid not in ok:
+            continue                      # 本轮没抓到：原样保留，不把旧数据标成新时间
         cur["ts"] = ts
         prev = head_json(uid)
         kept = 0
         if prev and prev.get("chars"):
-            seen = {str(c.get("id")) for c in cur.get("chars", [])}
+            seen = {key_of(c) for c in cur.get("chars", [])}
             for c in prev["chars"]:
-                cid = str(c.get("id"))
-                if cid in seen or cid in SKIP:
+                cid = key_of(c)
+                if cid in seen:
                     continue
                 c = dict(c)
                 c["stale"] = True

@@ -5,6 +5,7 @@
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -26,7 +27,7 @@ PROP_ZH = {
     "FIGHT_PROP_PHYSICAL_ADD_HURT": ("PHYS", "物伤"),
     "FIGHT_PROP_FIRE_ADD_HURT": ("PYRO", "火伤"),
     "FIGHT_PROP_WATER_ADD_HURT": ("HYDRO", "水伤"),
-    "FIGHT_PROP_GRASS_ADD_HURT": ("DENDRO", "草伤"),
+    "FIGHT_PROP_GRASS_ADD_HURT": ("GRASS", "草伤"),
     "FIGHT_PROP_ELEC_ADD_HURT": ("ELECTRO", "雷伤"),
     "FIGHT_PROP_WIND_ADD_HURT": ("ANEMO", "风伤"),
     "FIGHT_PROP_ICE_ADD_HURT": ("CRYO", "冰伤"),
@@ -56,9 +57,19 @@ def prop(k):
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return json.loads(r.read().decode("utf-8"))
+    """enka 对尚未缓存的 UID 返回 424：等几秒再取，而不是直接判失败。"""
+    delay = 4
+    for attempt in range(6):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code != 424 or attempt == 5:
+                raise
+        time.sleep(delay)
+        delay = min(delay + 3, 12)
+    raise RuntimeError("enka 迟迟未返回缓存：" + url)
 
 
 def read_json(name, default):
@@ -195,6 +206,8 @@ def char_of(a, names, talents, weapons, relics):
 
 def snapshot(uid, names, talents, weapons, relics):
     raw = get("https://enka.network/api/uid/%s/" % uid)
+    if not raw.get("avatarInfoList"):
+        raise RuntimeError("展柜为空或未公开，保留上一次的快照")
     p = raw.get("playerInfo") or {}
     ts = time.strftime("%Y-%m-%d %H:%M")
     chars = [char_of(a, names, talents, weapons, relics) for a in (raw.get("avatarInfoList") or [])]

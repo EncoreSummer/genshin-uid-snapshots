@@ -60,6 +60,13 @@ jobs:
           git diff --cached --quiet || git commit -m "[skip ci] snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
           git push
 
+      - name: 刷新 jsDelivr 缓存
+        run: |
+          sleep 5
+          for f in out/*.json; do
+            curl -fsS -m 20 "https://purge.jsdelivr.net/gh/${{ github.repository }}@main/$f" > /dev/null || echo "purge failed: $f"
+          done
+
       - name: 回复 issue
         if: github.event_name == 'issues'
         env:
